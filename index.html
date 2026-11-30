@@ -328,7 +328,7 @@
         <div class="franjas" id="franjas">
           <button type="button" class="franja a-adm" data-ref="b0"><b>Talento humano</b><span>Administraci&oacute;n &middot; 3 tableros</span></button>
           <button type="button" class="franja a-inn" data-ref="b2"><b>Innovaci&oacute;n transversal</b><span>Pilotos de la Direcci&oacute;n &middot; 2 tableros</span></button>
-          <button type="button" class="franja a-dir" data-ref="b3"><b>Direcci&oacute;n &middot; Mando y consulta</b><span>Lee todo el ciclo &middot; 2 tableros</span></button>
+          <button type="button" class="franja a-dir" data-ref="b3"><b>Direcci&oacute;n &middot; Mando y consulta</b><span>Lee todo el ciclo &middot; 3 tableros</span></button>
         </div>
       </div>
 
@@ -408,6 +408,11 @@ var TAB = {
         r:'Cubre lo que cada Unidad Ejecutora necesita con el inventario de su red: lo que debe pedir a su CEDIS (Forma 8), lo que puede recibir o ceder entre unidades de su misma red (Forma 7) y lo que queda sin fuente para Planificación.' },
   red:{ n:'Redistribución entre CEDIS', p:0, u:GH+'REPOSICION_UE_CSS/redistribucion_cedis.html',
         r:'Identifica los destinos en cero que un CEDIS con consumo real puede surtir y propone los traslados entre CEDIS.' },
+  pu: { n:'Precio Único 2027 · Modelo de precios y compra puente', p:1, u:GH+'precios_unicos_2027/',
+        r:'Los 565 renglones del cuadro de Precio Único: precio de referencia, monto por escenario de presupuesto (piso y techo), cobertura actual y compra puente hasta el 1 de julio de 2027, con las divergencias de precio por renglón.',
+        v:GH+'precios_unicos_2027/video/tutorial_precio_unico_2027.mp4' },
+  pus:{ n:'Seguimiento de la ejecución del Precio Único', p:1, u:GH+'precios_unicos_2027/seguimiento.html',
+        r:'Calendario de seis pasos por renglón (partida, solicitud, entrega, cita, registro y despacho) con responsable y fecha, partida presupuestaria por renglón y año fiscal, revisión de los lunes con agenda y compromisos por jefatura, y la bandeja de los agentes de apoyo. En demostración.' },
   tra:{ n:'Trazabilidad de OC y Tránsitos', p:0, u:GH+'seguire/transitos.html',
         r:'Captura inteligente de órdenes de compra y solicitudes de entrega, con el tránsito de cada OC.' },
   seg:{ n:'SEGUIRE · Seguimiento de Compras', p:1, u:GH+'seguire/',
@@ -461,7 +466,7 @@ var TAB = {
 var ETAPAS = [
   { ref:'e0', a:'pla', t:'Planificar', resp:'Planificación',
     d:'Define cuánto necesita cada CEDIS para cubrir la demanda de las Unidades Ejecutoras.',
-    ins:['Saldos en línea','Distribución','Solicitudes F8','Inventario valorizado'], k:['cur','cob','red'] },
+    ins:['Saldos en línea','Distribución','Solicitudes F8','Inventario valorizado'], k:['cur','cob','red','pu'] },
   { ref:'e1', a:'pla', t:'Seguir la compra', resp:'Planificación · Análisis, control y seguimiento',
     d:'Da seguimiento a las órdenes de compra y solicitudes de entrega hasta que el proveedor agenda su cita.',
     ins:['Solicitudes de entrega','Órdenes de compra','Consolidado de suministros','Libro de incumplimientos'], k:['tra','seg','cum','inc'] },
@@ -489,8 +494,8 @@ var GRUPOS = {
        d:'Servicios nuevos que la Dirección pone a prueba antes de extenderlos a la red.',
        ins:null, k:['far','tur'] },
   b3:{ a:'dir', t:'Dirección · Mando y consulta', resp:'Dirección Nacional de Logística',
-       d:'Lee todo el ciclo y lo resume para decidir: los indicadores del Plan Estratégico y un asistente que responde con los datos de cada etapa.',
-       ins:['Todas las etapas del ciclo','Unidades Ejecutoras'], k:['tmd','yar'] }
+       d:'Lee todo el ciclo y lo resume para decidir: los indicadores del Plan Estratégico, el seguimiento interdepartamental del Precio Único y un asistente que responde con los datos de cada etapa.',
+       ins:['Todas las etapas del ciclo','Unidades Ejecutoras'], k:['tmd','pus','yar'] }
 };
 
 /* Áreas que entregan reportes en la Ventanilla Única (reflejan las secciones de cargar_reportes.html) */
