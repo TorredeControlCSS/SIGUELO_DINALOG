@@ -411,6 +411,8 @@ var TAB = {
   pu: { n:'Precio Único 2027 · Modelo de precios y compra puente', p:1, u:GH+'precios_unicos_2027/',
         r:'Los 565 renglones del cuadro de Precio Único: precio de referencia, monto por escenario de presupuesto (piso y techo), cobertura actual y compra puente hasta el 1 de julio de 2027, con las divergencias de precio por renglón.',
         v:GH+'precios_unicos_2027/video/tutorial_precio_unico_2027.mp4' },
+  cot:{ n:'Cotización en línea D.E. 16 · Programa de entregas por punto', p:1, u:GH+'precios_unicos_2027/cotizacion_en_linea.html',
+        r:'Cotización en línea por desabastecimiento crítico (Decreto Ejecutivo 16), proceso distinto del Precio Único: las entregas de cada renglón a los 15 puntos del Anexo A con sus pasos (nota, entrega, cita, recepción y despacho), la revisión de la versión 5.1, la partida por mes y la validación de los puntos de entrega. En demostración.' },
   pus:{ n:'Seguimiento de la ejecución del Precio Único', p:1, u:GH+'precios_unicos_2027/seguimiento.html',
         r:'Calendario de seis pasos por renglón (partida, solicitud, entrega, cita, registro y despacho) con responsable y fecha, partida presupuestaria por renglón y año fiscal, revisión de los lunes con agenda y compromisos por jefatura, y la bandeja de los agentes de apoyo. En demostración.' },
   tra:{ n:'Trazabilidad de OC y Tránsitos', p:0, u:GH+'seguire/transitos.html',
@@ -466,7 +468,7 @@ var TAB = {
 var ETAPAS = [
   { ref:'e0', a:'pla', t:'Planificar', resp:'Planificación',
     d:'Define cuánto necesita cada CEDIS para cubrir la demanda de las Unidades Ejecutoras.',
-    ins:['Saldos en línea','Distribución','Solicitudes F8','Inventario valorizado'], k:['cur','cob','red','pu'] },
+    ins:['Saldos en línea','Distribución','Solicitudes F8','Inventario valorizado'], k:['cur','cob','red','pu','cot'] },
   { ref:'e1', a:'pla', t:'Seguir la compra', resp:'Planificación · Análisis, control y seguimiento',
     d:'Da seguimiento a las órdenes de compra y solicitudes de entrega hasta que el proveedor agenda su cita.',
     ins:['Solicitudes de entrega','Órdenes de compra','Consolidado de suministros','Libro de incumplimientos'], k:['tra','seg','cum','inc'] },
