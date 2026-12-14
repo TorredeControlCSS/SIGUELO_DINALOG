@@ -274,8 +274,16 @@ function num(v){ return v==null||v===''?'':(typeof v==='number'?v.toLocaleString
 
 /* ── conversaciones guardadas en el servidor: las mismas en la computadora y en el teléfono ── */
 function fechaCorta(iso){ var d=new Date(iso); if(isNaN(d)) return ''; return d.toLocaleDateString('es-PA',{ day:'numeric', month:'short' })+' · '+d.toLocaleTimeString('es-PA',{ hour:'numeric', minute:'2-digit' }); }
+/* 14-dic-2026 · lo último que se vio (historial, preguntas del día, conversaciones abiertas) se muestra al instante
+   desde este equipo y se refresca con el servidor en segundo plano */
+function lsGet(k){ try{ var g=JSON.parse(localStorage.getItem(k)||'null'); return g&&g.quien===S.nombre?g.v:null; }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify({ quien:S.nombre, t:Date.now(), v:v })); }catch(e){} }
+function convCache(id,m){ try{ var C=JSON.parse(localStorage.getItem('yv_convs')||'{}'); if(m===undefined){ var g=C[id]; return g&&g.quien===S.nombre?g.m:null; }
+  var txt=JSON.stringify(m); if(txt.length>250000) return; C[id]={ quien:S.nombre, t:Date.now(), m:m }; var ks=Object.keys(C).sort(function(a,b){ return C[b].t-C[a].t; }); ks.slice(8).forEach(function(k){ delete C[k]; });
+  localStorage.setItem('yv_convs',JSON.stringify(C)); }catch(e){} }
 function cargarLista(){
-  return llamar({ pin:S.pin, accion:'conversaciones' }).then(function(j){ S.lista=(j&&j.ok&&j.lista)||[]; pintarLista(); })
+  var g=lsGet('yv_lista'); if(g&&!S.lista){ S.lista=g; pintarLista(); }
+  return llamar({ pin:S.pin, accion:'conversaciones' }).then(function(j){ S.lista=(j&&j.ok&&j.lista)||[]; pintarLista(); lsSet('yv_lista',S.lista); })
     .catch(function(){ $('hLista').innerHTML='<li class="vac">No se pudo cargar el historial. Revise su conexión.</li>'; });
 }
 function pintarLista(){
@@ -295,9 +303,14 @@ $('lado').addEventListener('click',function(e){
     llamar({ pin:S.pin, accion:'borrar', id:idb }).catch(function(){}); return; }
   if(a){ var id=a.getAttribute('data-abrir'); if(S.conv&&S.conv.id===id){ cerrarLado(); return; }
     var info=(S.lista||[]).filter(function(c){ return c.id===id; })[0]||{ t:'' };
-    S.conv={ id:id, t:info.t, m:[] }; S.tablas={}; $('lista').innerHTML='<div class="msg yv"><div class="b"><div class="pensando"><i></i><i></i><i></i></div></div></div>'; $('nueva').hidden=false; pintarLista(); cerrarLado();
-    llamar({ pin:S.pin, accion:'conversacion', id:id }).then(function(j){ if(!S.conv||S.conv.id!==id) return; $('lista').innerHTML=''; S.conv.m=(j&&j.mensajes)||[]; S.conv.m.forEach(pintarPar); abajo(); guardarConvAct(); })
-      .catch(function(){ $('lista').innerHTML='<div class="msg yv error"><div class="b">No se pudo abrir la conversación. Revise su conexión.</div></div>'; }); }
+    S.conv={ id:id, t:info.t, m:[] }; S.tablas={}; $('nueva').hidden=false; pintarLista(); cerrarLado();
+    var cc=convCache(id), firma=function(m){ return (m||[]).map(function(x){ return (x.j&&x.j.id)||x.p; }).join('|'); };
+    if(cc&&cc.length){ S.conv.m=cc; $('lista').innerHTML=''; cc.forEach(pintarPar); abajo(); }
+    else $('lista').innerHTML='<div class="msg yv"><div class="b"><div class="pensando"><i></i><i></i><i></i></div></div></div>';
+    llamar({ pin:S.pin, accion:'conversacion', id:id }).then(function(j){ if(!S.conv||S.conv.id!==id) return; var m=(j&&j.mensajes)||[]; convCache(id,m);
+      if(cc&&cc.length&&firma(cc)===firma(m)) return;   /* ya se mostraba igual: no se repinta */
+      $('lista').innerHTML=''; S.tablas={}; S.conv.m=m; m.forEach(pintarPar); abajo(); guardarConvAct(); })
+      .catch(function(){ if(!(cc&&cc.length)) $('lista').innerHTML='<div class="msg yv error"><div class="b">No se pudo abrir la conversación. Revise su conexión.</div></div>'; }); }
 });
 /* ── formato de la respuesta ── */
 function formato(t){
@@ -530,7 +543,8 @@ function vacio(){
 /* "Hoy en la Dirección": preguntas armadas con los datos del día (lo urgente y lo que cambió) */
 function pintarHoy(){ var d=$('hoy'); if(!d||!S.hoy||!S.hoy.length) return;
   d.innerHTML='<div class="sugT">Hoy en la Dirección</div><div class="sug">'+S.hoy.map(function(s){ return '<button type="button" class="'+(s.tipo==='urgente'?'urg':'nov')+'" data-s="'+esc(s.texto)+'">'+esc(s.texto)+'</button>'; }).join('')+'</div>'; }
-function cargarHoy(){ llamar({ pin:S.pin, accion:'sugerencias' }).then(function(j){ S.hoy=(j&&j.sugerencias)||[]; pintarHoy(); }).catch(function(){}); }
+function cargarHoy(){ var g=lsGet('yv_hoy'); if(g&&g.d===new Date().toDateString()&&!(S.hoy&&S.hoy.length)){ S.hoy=g.s; pintarHoy(); }
+  llamar({ pin:S.pin, accion:'sugerencias' }).then(function(j){ S.hoy=(j&&j.sugerencias)||[]; pintarHoy(); lsSet('yv_hoy',{ d:new Date().toDateString(), s:S.hoy }); }).catch(function(){}); }
 function nuevaConv(){ S.conv={ id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), t:'', m:[] }; S.tablas={}; vacio(); pintarLista(); guardarConvAct(); }
 /* La conversación en curso se guarda en el equipo: si el teléfono cierra la app al cambiar de pantalla,
    al volver aparece tal como estaba (hasta 12 horas después). */
@@ -633,7 +647,7 @@ $('salir2').addEventListener('click',function(){ $('ajus').classList.remove('on'
 
 /* ── salir: cierra la sesión en este equipo y olvida el PIN recordado ── */
 $('salir').addEventListener('click',function(){
-  try{ localStorage.removeItem('yv_pin'); localStorage.removeItem('yv_conv_act'); localStorage.removeItem('yv_nombre'); }catch(e){}
+  try{ ['yv_pin','yv_conv_act','yv_nombre','yv_lista','yv_hoy','yv_convs'].forEach(function(k){ localStorage.removeItem(k); }); }catch(e){}
   S.pin=''; S.nombre=''; S.conv=null; S.lista=[]; S.tablas={};
   $('lista').innerHTML=''; $('hLista').innerHTML=''; cerrarLado();
   $('app').classList.remove('on'); $('bHist').hidden=true; $('nueva').hidden=true; $('salir').hidden=true; $('salir2').hidden=true; S.hoy=[];
