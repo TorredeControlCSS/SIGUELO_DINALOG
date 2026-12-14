@@ -108,8 +108,8 @@ table.t tr:nth-child(even) td{background:var(--card2)}
 .gra .br i{display:block;height:12px;background:#5b8fc7;border-radius:1px}
 .gra .br b{font-family:var(--mono);font-weight:600}
 /* Gráficas por tipo de tabla (14-dic-2026): el título dice la conclusión */
-:root{--gRj:#e7a1a1;--gAm:#f2c879;--gOk:#8fcba4;--gLab:#7fa7d6;--gMed:#0C447C;--gMq:#9cc9b9;--gRx:#c9b6e4;--gS2:#6fa8dc;--gS3:#9aa5b4;--gBar:#bcd3ea;--gRule:#e3e8ef}
-:root[data-tema="oscuro"]{--gRj:#b86b6b;--gAm:#c9a04e;--gOk:#5f9e76;--gLab:#5d86b5;--gMed:#8fb9e6;--gMq:#6fa596;--gRx:#9c88ba;--gS2:#5b8fc7;--gS3:#7d8896;--gBar:#2f4f72;--gRule:#2a3644}
+:root{--gRj:#e7a1a1;--gAm:#f2c879;--gOk:#8fcba4;--gLab:#7fa7d6;--gMed:#0C447C;--gMq:#9cc9b9;--gRx:#c9b6e4;--gS2:#6fa8dc;--gS3:#9aa5b4;--gBar:#bcd3ea;--gRule:#e3e8ef;--gLn:#c26a00}
+:root[data-tema="oscuro"]{--gRj:#b86b6b;--gAm:#c9a04e;--gOk:#5f9e76;--gLab:#5d86b5;--gMed:#8fb9e6;--gMq:#6fa596;--gRx:#9c88ba;--gS2:#5b8fc7;--gS3:#7d8896;--gBar:#2f4f72;--gRule:#2a3644;--gLn:#f0b04a}
 .gra.gx{padding:10px 12px 8px}
 .gx .gt{font-weight:600;font-size:14.5px;line-height:1.3;margin:0 0 2px;color:var(--tx)}
 .gx .gs{font-size:12px;color:var(--tx3);margin-bottom:6px}
@@ -379,7 +379,7 @@ function gTraza(T,W){ var iP=gIx(T,'preasignado'), iD=gIx(T,'despachado'), iF=gI
   return { t:t, s:(T.grafico&&T.grafico.fecha?'Entrada del '+esc(T.grafico.fecha)+' · ':'')+'unidades', svg:s+'</svg>', lg:'' }; }
 function gColFam(f){ f=String(f||''); return /labor/i.test(f)?'var(--gLab)':/medic/i.test(f)?'var(--gMed)':/quir/i.test(f)?'var(--gMq)':/radio/i.test(f)?'var(--gRx)':'var(--gS3)'; }
 function gCompacto(v){ return v>=1e6?(v/1e6).toFixed(v>=1e7?0:2).replace(/\.?0+$/,'')+' M':v>=1e4?Math.round(v/1e3)+' mil':Math.round(v).toLocaleString('en-US'); }
-/* vencimientos: dos barras por mes (14-dic-2026, pedido de la Dirección): monto en B/. (eje izquierdo) y cantidad en unidades (eje derecho), ambas por familia */
+/* vencimientos (14-dic-2026, pedido de la Dirección): barras = monto en B/. por familia (eje izquierdo); línea con puntos = cantidad total en unidades (eje derecho) */
 function gVenc(T,W){ var iV=gIx(T,'vence'), iM=gIx(T,'valor b/.'), iF=gIx(T,'familia'), iQ=gIx(T,'cantidad'), M={}, Q={}, fams=[], tot=0, totQ=0, n=0;
   T.filas.forEach(function(r){ var m=String(r[iV]||'').slice(0,7), v=gNum(r[iM]), q=iQ>=0?gNum(r[iQ]):NaN; if(!/^\d{4}-\d{2}$/.test(m)) return; if(!(v>0)&&!(q>0)) return; var f=iF>=0?String(r[iF]||'Otros'):'Valor';
     if(v>0){ (M[m]=M[m]||{})[f]=(M[m][f]||0)+v; tot+=v; } else M[m]=M[m]||{}; if(q>0){ (Q[m]=Q[m]||{})[f]=(Q[m][f]||0)+q; totQ+=q; } if(fams.indexOf(f)<0) fams.push(f); n++; });
@@ -394,14 +394,18 @@ function gVenc(T,W){ var iV=gIx(T,'vence'), iM=gIx(T,'valor b/.'), iF=gIx(T,'fam
   var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(t)+'">';
   [0,.25,.5,.75,1].forEach(function(f){ var y=Y(mx*f,mx); s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" class="rl"/><text class="q" x="'+(L-6)+'" y="'+(y+4)+'" font-size="11" text-anchor="end">'+(f?'B/. '+eje(mx*f,mx):'0')+'</text>'+(dos&&f?'<text class="q" x="'+(W-R+6)+'" y="'+(y+4)+'" font-size="11">'+eje(mq*f,mq)+'</text>':''); });
   if(dos) s+='<text class="q" x="'+L+'" y="12" font-size="11">B/.</text><text class="q" x="'+(W-4)+'" y="12" font-size="11" text-anchor="end">unidades</text>';
-  var et=bw>=(dos?84:48);
-  ks.forEach(function(m,i){ var w=dos?bw*.3:bw*.64, x1=L+i*bw+(dos?bw*.16:bw*.18), x2=x1+w+bw*.06, acc=0, accQ=0;
+  var et=bw>=48, pts=[];
+  ks.forEach(function(m,i){ var w=bw*.6, x1=L+i*bw+bw*.2, acc=0;
     fams.forEach(function(f){ var v=(M[m]||{})[f]||0; if(!v) return; s+='<rect x="'+x1+'" y="'+Y(acc+v,mx)+'" width="'+w+'" height="'+Math.max(1,Y(acc,mx)-Y(acc+v,mx))+'" style="fill:'+gColFam(f)+'"/>'; acc+=v; });
-    if(dos) fams.forEach(function(f){ var q=(Q[m]||{})[f]||0; if(!q) return; s+='<rect x="'+x2+'" y="'+Y(accQ+q,mq)+'" width="'+w+'" height="'+Math.max(1,Y(accQ,mq)-Y(accQ+q,mq))+'" style="fill:'+gColFam(f)+';fill-opacity:.4;stroke:'+gColFam(f)+';stroke-width:1"/>'; accQ+=q; });
     if(et||m===top) s+='<text x="'+(x1+w/2)+'" y="'+(Y(acc,mx)-6)+'" font-size="11" font-weight="'+(m===top?700:500)+'" text-anchor="middle">'+gCompacto(acc)+'</text>';
-    if(dos&&et) s+='<text class="q" x="'+(x2+w/2)+'" y="'+(Y(accQ,mq)-6)+'" font-size="11" text-anchor="middle">'+gCompacto(accQ)+'</text>';
+    if(dos) pts.push([x1+w/2,Y(sum(Q,m),mq),sum(Q,m),(et||m===top)?Y(acc,mx)-6:9999]);
     s+='<text class="q" x="'+(L+i*bw+bw/2)+'" y="'+(H-8)+'" font-size="12" text-anchor="middle">'+mn(m).slice(0,3)+(W>560?' '+m.slice(0,4):'')+'</text>'; });
-  var lg=(iF>=0?fams.map(function(f){ return '<span><i style="background:'+gColFam(f)+'"></i>'+esc(f)+'</span>'; }).join(''):'')+(dos?'<span>Barra llena: monto B/. · barra clara: cantidad en unidades</span>':'');
+  if(pts.length){ var qMax=pts.reduce(function(a,p){ return p[2]>a[2]?p:a; },pts[0]);
+    s+='<polyline fill="none" style="stroke:var(--gLn)" stroke-width="2.5" points="'+pts.map(function(p){ return p[0]+','+p[1]; }).join(' ')+'"/>';
+    pts.forEach(function(p){ s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4.5" style="fill:var(--card);stroke:var(--gLn)" stroke-width="2.5"/>';
+      var ly=p[1]-8; if(Math.abs(ly-p[3])<14) ly=Math.min(p[1],p[3])-20;   /* no encima del total de la barra */
+      if(et||p===qMax) s+='<text x="'+(p[0]+8)+'" y="'+ly+'" font-size="11" font-weight="600" style="fill:var(--gLn)">'+gCompacto(p[2])+' u</text>'; }); }
+  var lg=(iF>=0?fams.map(function(f){ return '<span><i style="background:'+gColFam(f)+'"></i>'+esc(f)+'</span>'; }).join(''):'')+(dos?'<span><i style="background:var(--gLn);height:3px;vertical-align:3px"></i>Línea: cantidad en unidades (escala derecha)</span>':'');
   return { t:t, s:'Por mes'+(iF>=0?' y familia':'')+' · '+gPl(n,'lote','lotes')+(dos?' · las unidades suman presentaciones distintas (tabletas, tiras, frascos)':''), svg:s+'</svg>', lg:lg }; }
 function gSerie(T,W){ var F=T.filas.slice().sort(function(a,b){ return String(a[0])<String(b[0])?-1:1; }).slice(-12), C=[];
   T.columnas.forEach(function(c,i){ if(i>0&&/%$/.test(c.h)&&C.length<4) C.push(i); });
